@@ -7,11 +7,16 @@ a lane that a live lane depends on, nor its lane-tip ref.
 * :func:`test_canceled_lane_with_no_dependent_is_removed_and_consolidate_lands` -- the #7881 shape:
   WP02 (lane-b) is claimed and then canceled by the operator with no commit, and no live lane
   depends on it. ``accept``'s pr-mode cleanup removes lane-b (the pushed PR head carries its
-  tip), and ``consolidate`` still lands WP01.
+  tip), and ``consolidate`` still lands WP01. This one is green on ``main`` before this change
+  (#7921 made the real run skip the lane); it is the end-to-end proof the mocked test lacked.
 * :func:`test_canceled_lane_a_live_lane_depends_on_is_kept_and_consolidate_lands` -- the #7931
   shape: WP01 (lane-a) is claimed and canceled with no commit, and WP02 (lane-b) depends on it
   and is approved. ``accept``'s cleanup keeps lane-a (branch and lane-tip ref) because a live
-  lane depends on it, and ``consolidate`` lands WP02.
+  lane depends on it, and ``consolidate`` lands WP02. Red on ``main`` before this change.
+
+The lane-tip ref is normally already cleared when the canceled lane became fully terminal, so the
+end-to-end test can only show accept leaves it as it was; the unit test in
+``tests/acceptance/test_pr_mode_lane_cleanup.py`` records one and shows it survives.
 
 Drives the REAL CLI end to end in an isolated HOME, with a bare ``origin`` carrying the PR head.
 """

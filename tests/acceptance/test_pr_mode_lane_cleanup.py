@@ -234,3 +234,16 @@ def test_canceled_dependency_lanes_are_found_transitively() -> None:
     )
     held = _canceled_dependency_lane_ids(manifest, frozenset({"WP01", "WP02", "WP04"}))
     assert held == {"lane-a", "lane-b"}
+
+
+def test_canceled_lane_that_depends_on_a_live_lane_is_not_held() -> None:
+    # The #7881 shape: the canceled lane depends on a live one; nothing live depends on it.
+    manifest = replace(_manifest(), lanes=[_lane("lane-a", "WP01"), _lane("lane-b", "WP02", "lane-a")])
+    assert _canceled_dependency_lane_ids(manifest, frozenset({"WP02"})) == frozenset()
+
+
+def test_canceled_dependency_walk_terminates_on_a_cycle() -> None:
+    # read_lanes_json does not reject cycles; a hand-edited lanes.json must not hang accept.
+    manifest = replace(_manifest(), lanes=[_lane("lane-a", "WP01", "lane-b"), _lane("lane-b", "WP02", "lane-a", "lane-b"), _lane("lane-c", "WP03", "lane-a")])
+    assert _canceled_dependency_lane_ids(manifest, frozenset({"WP03"})) == frozenset()
+    assert _canceled_dependency_lane_ids(manifest, frozenset({"WP02"})) == {"lane-b"}

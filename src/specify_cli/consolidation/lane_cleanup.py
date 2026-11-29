@@ -54,6 +54,7 @@ from specify_cli.lanes.models import LanesManifest
 from specify_cli.workspace.process_probe import ProcessProbeResult, processes_with_cwd_under
 
 __all__ = [
+    "CANCELED_DEPENDENCY_LANE_KEPT",
     "LANE_CLEANUP_FAILED",
     "GuardedLaneRemover",
     "LaneCleanupOutcome",
@@ -67,6 +68,7 @@ __all__ = [
     "branch_tip",
     "cleanup_expected_tips",
     "kept_after_coordination_refusal",
+    "kept_canceled_dependency_lane",
     "mission_branch_projection",
     "own_auto_rebase_move",
     "plan_lane_cleanup",
@@ -367,13 +369,14 @@ def kept_canceled_dependency_lane(item: LaneCleanupItem) -> LaneCleanupResult:
     """The kept result for a fully canceled lane a live lane depends on: branch, worktree and lane-tip ref stay (#7931).
 
     ``consolidate`` reads that lane to subtract its commits from the dependent lane and refuses
-    when its branch is gone, so no pre-landing cleanup may remove it; ``consolidate``'s own
-    cleanup removes it after the verified landing.
+    when its branch is gone, so no pre-landing cleanup may remove it. ``consolidate``'s own
+    cleanup handles it after the verified landing, under the same guard as every lane. No
+    backstop command is offered: running one before ``consolidate`` would remove the lane.
     """
     return _kept(
         item,
         CANCELED_DEPENDENCY_LANE_KEPT,
-        "none needed: `spec-kitty consolidate` reads this lane and removes it after the verified landing",
+        "leave it for `spec-kitty consolidate`, which reads it; consolidate's cleanup handles it after the landing",
         detail="fully canceled, and a live lane depends on it.",
         command=None,
     )

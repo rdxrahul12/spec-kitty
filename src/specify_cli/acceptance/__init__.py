@@ -2277,21 +2277,24 @@ def pr_mode_lane_cleanup(
 
 
 def _canceled_dependency_lane_ids(manifest: LanesManifest, canceled_wp_ids: frozenset[str]) -> frozenset[str]:
-    """The fully canceled lanes some live (not fully canceled) lane depends on, transitively (#7931)."""
-    from specify_cli.lanes.compute import lane_fully_canceled
+    """The fully canceled lanes some live lane depends on, transitively (#7931).
+
+    The same set ``consolidate`` refuses to find missing
+    (``reconciliation_canceled._unreadable_canceled_dependency_lanes``): live is a code lane
+    that is not fully canceled, and dependencies are walked by the one transitive walk
+    (``reconciliation_kernel._dependency_lane_ids``, cycle-safe).
+    """
+    from specify_cli.consolidation.reconciliation_kernel import _dependency_lane_ids
+    from specify_cli.lanes.compute import is_planning_lane, lane_fully_canceled
 
     by_id = {lane.lane_id: lane for lane in manifest.lanes}
-    held: set[str] = set()
-    pending = [dep for lane in manifest.lanes if not lane_fully_canceled(lane, canceled_wp_ids) for dep in lane.depends_on_lanes]
-    while pending:
-        lane_id = pending.pop()
-        lane = by_id.get(lane_id)
-        if lane is None or lane_id in held:
-            continue
-        if lane_fully_canceled(lane, canceled_wp_ids):
-            held.add(lane_id)
-        pending.extend(lane.depends_on_lanes)
-    return frozenset(held)
+    live = [lane for lane in manifest.lanes if not is_planning_lane(lane) and not lane_fully_canceled(lane, canceled_wp_ids)]
+    return frozenset(
+        dep
+        for lane in live
+        for dep in _dependency_lane_ids(manifest, lane)
+        if not is_planning_lane(by_id[dep]) and lane_fully_canceled(by_id[dep], canceled_wp_ids)
+    )
 
 
 def _pr_mode_cleanup_lines(summary: AcceptanceSummary, branch: str) -> list[str]:

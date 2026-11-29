@@ -359,6 +359,26 @@ def kept_after_coordination_refusal(items: Iterable[LaneCleanupItem]) -> LaneCle
     return LaneCleanupReport(results=results)
 
 
+#: accept's pr-mode cleanup keeps a fully canceled lane a live lane depends on (#7931).
+CANCELED_DEPENDENCY_LANE_KEPT = "CANCELED_DEPENDENCY_LANE_KEPT"
+
+
+def kept_canceled_dependency_lane(item: LaneCleanupItem) -> LaneCleanupResult:
+    """The kept result for a fully canceled lane a live lane depends on: branch, worktree and lane-tip ref stay (#7931).
+
+    ``consolidate`` reads that lane to subtract its commits from the dependent lane and refuses
+    when its branch is gone, so no pre-landing cleanup may remove it; ``consolidate``'s own
+    cleanup removes it after the verified landing.
+    """
+    return _kept(
+        item,
+        CANCELED_DEPENDENCY_LANE_KEPT,
+        "none needed: `spec-kitty consolidate` reads this lane and removes it after the verified landing",
+        detail="fully canceled, and a live lane depends on it.",
+        command=None,
+    )
+
+
 def _kept(item: LaneCleanupItem, code: str, remedy: str, *, detail: str | None, command: str | None = BACKSTOP_COMMAND) -> LaneCleanupResult:
     return LaneCleanupResult(item=item, outcome=LaneCleanupOutcome.KEPT, code=code, remedy=remedy, command=command, detail=detail)
 
